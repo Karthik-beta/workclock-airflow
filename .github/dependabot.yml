@@ -1,0 +1,15 @@
+version: 2
+# New releases wait a week before Dependabot proposes them, so a compromised
+# release is usually caught and yanked first. Security updates skip the wait.
+# The Airflow versions in the CI matrix are moved by hand with their
+# constraints files.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 Karthik P
+# SPDX-License-Identifier: MIT
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly, for new workclock releases.
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest supported minor and the newest release.
+        airflow: ["3.0.6", "3.4.1"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - name: Install with Airflow's constraints
+        env:
+          AIRFLOW: ${{ matrix.airflow }}
+        run: |
+          uv venv
+          uv pip install "apache-airflow-core==$AIRFLOW" -e . pytest mypy \
+            --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-$AIRFLOW/constraints-3.12.txt"
+      - run: uvx ruff@0.17.4 check
+      - run: uvx ruff@0.17.4 format --check
+      - run: uv run --no-sync mypy
+      - run: uv run --no-sync pytest
