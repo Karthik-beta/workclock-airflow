@@ -35,11 +35,6 @@ def _now() -> datetime:
     return datetime.now(dt_timezone.utc)
 
 
-def _plain(dt: datetime) -> datetime:
-    # workclock 0.5.0 fails on pendulum.DateTime, which Airflow passes in.
-    return datetime.fromisoformat(dt.isoformat())
-
-
 def _pendulum(dt: datetime) -> pendulum.DateTime:
     return pendulum.instance(dt.astimezone(dt_timezone.utc))
 
@@ -229,19 +224,20 @@ class WorkingTimeTimetable(_TickTimetable):
         if anchor.utcoffset() is None:
             raise ValueError("anchor must be an aware datetime")
         super().__init__(start, end, weekdays, holidays, timezone)
-        self._every = every
-        self._anchor = _plain(anchor).astimezone(dt_timezone.utc)
+        # pendulum.Duration // timedelta fails, so keep a plain timedelta.
+        self._every = timedelta(microseconds=timedelta.__floordiv__(every, _TICK))
+        self._anchor = anchor.astimezone(dt_timezone.utc)
         self._start = start
         self._end = end
         self.description = (
-            f"Every {every} of working time, {start} to {end} {self._calendar()}"
+            f"Every {self._every} of working time, {start} to {end} {self._calendar()}"
         )
 
     def _tick(self, number: int) -> datetime:
         return self._schedule.add(self._anchor, number * self._every)
 
     def _count(self, until: datetime) -> int:
-        return self._schedule.between(self._anchor, _plain(until)) // self._every
+        return self._schedule.between(self._anchor, until) // self._every
 
     def _next(self, after: datetime) -> datetime:
         if after < self._anchor:
