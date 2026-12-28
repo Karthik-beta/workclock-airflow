@@ -176,6 +176,26 @@ def test_working_time_across_a_short_night():
     ]
 
 
+def test_pendulum_anchor_and_duration():
+    # 01:30 happens twice on 25 October; this anchor is the second one, 01:30 UTC.
+    anchor = pendulum.datetime(2026, 10, 25, 1, 30, tz="UTC").in_timezone(
+        "Europe/London"
+    )
+    table = WorkingTimeTimetable(
+        pendulum.duration(hours=1),
+        anchor=anchor,
+        start=time(0),
+        end=time(0),
+        weekdays=range(7),
+    )
+    assert following(table, earliest=anchor) == (
+        at(25, 1, 30, month=10),
+        at(25, 2, 30, month=10),
+    )
+    assert table.serialize()["every"] == 3_600_000_000
+    assert table.serialize()["anchor"] == "2026-10-25T01:30:00+00:00"
+
+
 def test_end_of_the_supported_range_ends_the_schedule():
     end = datetime(9999, 12, 30, 23, tzinfo=UTC)
     assert following(daily(), earliest=end) is None

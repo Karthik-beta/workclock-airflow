@@ -13,7 +13,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "Karthik Parameshwara" }]
 classifiers = ["Private :: Do Not Upload"]
 # pendulum, which the timetable interface needs, comes with apache-airflow-core.
-dependencies = ["apache-airflow-core>=3.0", "workclock>=0.5"]
+dependencies = ["apache-airflow-core>=3.0", "workclock>=0.6"]
 
 [project.urls]
 Repository = "https://github.com/Karthik-beta/workclock-airflow"
